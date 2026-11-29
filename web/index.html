@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DataRetail 360 · Preguntas con IA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: "class", theme: { extend: { colors: { marca: "#2a78d6", borde: "#e1e0d9", tinta: "#0b0b0b", suave: "#52514e", papel: "#fcfcfb" } } } };
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" id="hljs-claro">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" id="hljs-oscuro" disabled>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/sql.min.js"></script>
+  <style>
+    html, body { height: 100%; }
+    body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    pre code.hljs { background: transparent; padding: 0; }
+    .punto { animation: latido 1.2s infinite ease-in-out; }
+    .punto:nth-child(2) { animation-delay: .15s; } .punto:nth-child(3) { animation-delay: .3s; }
+    @keyframes latido { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1); } }
+  </style>
+</head>
+<body class="bg-papel text-tinta dark:bg-neutral-900 dark:text-neutral-100">
+<div class="mx-auto flex h-full max-w-3xl flex-col px-4">
+
+  <header class="flex items-end justify-between gap-3 pb-3 pt-5">
+    <div>
+      <h1 class="text-2xl font-semibold leading-tight">Preguntas con IA</h1>
+      <p class="text-sm text-suave dark:text-neutral-400">DataRetail 360 · ventas e inventario, de enero de 2025 a junio de 2026</p>
+    </div>
+    <div class="flex shrink-0 gap-2">
+      <button id="nueva" type="button" class="hidden rounded-lg border border-borde bg-white px-3 py-1.5 text-sm hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700">Nueva conversación</button>
+      <button id="tema" type="button" aria-label="Cambiar entre tema claro y oscuro" class="rounded-lg border border-borde bg-white px-3 py-1.5 text-sm hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700">Tema oscuro</button>
+    </div>
+  </header>
+
+  <div id="aviso" class="mb-3 hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100"></div>
+
+  <main id="mensajes" class="flex-1 space-y-4 overflow-y-auto pb-4" aria-live="polite">
+    <section id="inicio">
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="rounded-xl border border-borde bg-white p-3 dark:border-neutral-700 dark:bg-neutral-800">
+          <p class="text-sm font-semibold"><span class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-marca text-xs text-white">1</span>Escribes la pregunta</p>
+          <p class="mt-1 text-sm text-suave dark:text-neutral-400">Como se la harías a una persona. No hace falta saber SQL.</p>
+        </div>
+        <div class="rounded-xl border border-borde bg-white p-3 dark:border-neutral-700 dark:bg-neutral-800">
+          <p class="text-sm font-semibold"><span class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-marca text-xs text-white">2</span>La IA arma la consulta</p>
+          <p class="mt-1 text-sm text-suave dark:text-neutral-400">Solo conoce la estructura del modelo, no los datos.</p>
+        </div>
+        <div class="rounded-xl border border-borde bg-white p-3 dark:border-neutral-700 dark:bg-neutral-800">
+          <p class="text-sm font-semibold"><span class="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-marca text-xs text-white">3</span>Ves el resultado</p>
+          <p class="mt-1 text-sm text-suave dark:text-neutral-400">Con la tabla y la consulta usada, para compararlo con el dashboard.</p>
+        </div>
+      </div>
+      <div class="mt-4 flex items-start gap-3">
+        <img src="/assets/avatar_ia.png" alt="" class="h-12 w-12 shrink-0 rounded-full border-2 border-borde object-cover dark:border-neutral-700">
+        <p class="pt-2.5 text-base leading-relaxed">Pregúntame por las ventas, el ticket promedio, el quiebre de stock o la cobertura. Puedes pedirlo por mes, sucursal, zona, canal, categoría o producto.</p>
+      </div>
+    </section>
+  </main>
+
+  <form id="formulario" class="flex gap-2 pb-5 pt-2" autocomplete="off">
+    <label for="pregunta" class="sr-only">Pregunta</label>
+    <input id="pregunta" type="text" maxlength="600" placeholder="Escribe una pregunta sobre los datos"
+           class="min-w-0 flex-1 rounded-xl border border-borde bg-white px-4 py-3 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/30 dark:border-neutral-700 dark:bg-neutral-800">
+    <button id="enviar" type="submit" class="shrink-0 rounded-xl bg-marca px-5 py-3 text-base font-medium text-white hover:opacity-90 disabled:opacity-50">Preguntar</button>
+  </form>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const mensajes = $("mensajes"), formulario = $("formulario"), entrada = $("pregunta"), enviar = $("enviar");
+  let anteriores = [];          // contexto de la conversación: vive solo en esta página, no se guarda en el navegador
+  let ocupado = false;
+
+  // --- Tema claro u oscuro (sin guardar nada: ?tema=oscuro en la dirección lo deja oscuro desde el inicio)
+  function ponerTema(oscuro) {
+    document.documentElement.classList.toggle("dark", oscuro);
+    $("hljs-oscuro").disabled = !oscuro; $("hljs-claro").disabled = oscuro;
+    $("tema").textContent = oscuro ? "Tema claro" : "Tema oscuro";
+  }
+  ponerTema(new URLSearchParams(location.search).get("tema") === "oscuro");
+  $("tema").addEventListener("click", () => ponerTema(!document.documentElement.classList.contains("dark")));
+
+  // --- Piezas de la conversación
+  function crear(etiqueta, clases, texto) {
+    const e = document.createElement(etiqueta);
+    if (clases) e.className = clases;
+    if (texto !== undefined) e.textContent = texto;
+    return e;
+  }
+  function burbuja(rol) {
+    const fila = crear("div", "flex items-start gap-3" + (rol === "persona" ? " rounded-2xl bg-neutral-100 p-3 dark:bg-neutral-800" : " px-3"));
+    const foto = crear("img", "h-12 w-12 shrink-0 rounded-full border-2 border-borde object-cover dark:border-neutral-700");
+    foto.src = rol === "persona" ? "/assets/avatar_persona.png" : "/assets/avatar_ia.png"; foto.alt = rol === "persona" ? "Pregunta" : "Respuesta de la IA";
+    const cuerpo = crear("div", "min-w-0 flex-1 pt-2.5 text-base leading-relaxed");
+    fila.append(foto, cuerpo); mensajes.append(fila);
+    mensajes.scrollTop = mensajes.scrollHeight;
+    return cuerpo;
+  }
+  function pensando(cuerpo, texto) {
+    cuerpo.replaceChildren();
+    const linea = crear("div", "flex items-center gap-2 text-suave dark:text-neutral-400");
+    const puntos = crear("span", "inline-flex gap-1");
+    for (let i = 0; i < 3; i++) puntos.append(crear("span", "punto inline-block h-2 w-2 rounded-full bg-marca"));
+    linea.append(puntos, crear("span", "", texto)); cuerpo.append(linea);
+  }
+  function escribir(elemento, texto) {       // el texto aparece de a poco
+    return new Promise((listo) => {
+      let i = 0;
+      const paso = () => { i = Math.min(texto.length, i + 3); elemento.textContent = texto.slice(0, i);
+        mensajes.scrollTop = mensajes.scrollHeight; i < texto.length ? setTimeout(paso, 14) : listo(); };
+      paso();
+    });
+  }
+  function tabla(datos) {
+    const marco = crear("div", "mt-3 overflow-x-auto rounded-xl border border-borde dark:border-neutral-700");
+    const t = crear("table", "w-full text-sm");
+    const cabeza = crear("tr", "bg-neutral-100 dark:bg-neutral-800");
+    datos.columnas.forEach((c, i) => cabeza.append(crear("th", "px-3 py-2 font-semibold " + (datos.numericas[i] ? "text-right" : "text-left"), c)));
+    t.append(cabeza);
+    datos.filas.forEach((fila) => {
+      const tr = crear("tr", "border-t border-borde dark:border-neutral-700");
+      fila.forEach((v, i) => tr.append(crear("td", "px-3 py-2 " + (datos.numericas[i] ? "text-right tabular-nums" : "text-left"), v)));
+      t.append(tr);
+    });
+    marco.append(t); return marco;
+  }
+  function consulta(sql) {
+    const d = crear("details", "mt-3 rounded-xl border border-borde bg-white dark:border-neutral-700 dark:bg-neutral-800");
+    d.append(crear("summary", "cursor-pointer select-none px-3 py-2 text-sm font-medium", "Consulta usada"));
+    const pre = crear("pre", "overflow-x-auto border-t border-borde px-3 py-3 text-sm dark:border-neutral-700");
+    const codigo = crear("code", "language-sql", sql);
+    pre.append(codigo); d.append(pre);
+    if (window.hljs) hljs.highlightElement(codigo);
+    return d;
+  }
+  async function mostrarResultado(cuerpo, r) {
+    cuerpo.replaceChildren();
+    const frase = crear("p", r.estado === "error" ? "text-red-700 dark:text-red-300" : "");
+    cuerpo.append(frase);
+    await escribir(frase, r.respuesta);
+    if (r.tabla) cuerpo.append(tabla(r.tabla));
+    if (r.sql) cuerpo.append(consulta(r.sql));
+    if (r.memoria) anteriores.push(r.memoria);
+    mensajes.scrollTop = mensajes.scrollHeight;
+  }
+
+  // --- Envío de la pregunta y lectura de la respuesta por partes (SSE)
+  async function preguntar(texto) {
+    ocupado = true; enviar.disabled = true; enviar.textContent = "Pensando…";
+    $("inicio")?.remove(); $("nueva").classList.remove("hidden");
+    burbuja("persona").textContent = texto;
+    const cuerpo = burbuja("ia");
+    pensando(cuerpo, "Enviando la pregunta…");
+    try {
+      const respuesta = await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json" },
+                                              body: JSON.stringify({ pregunta: texto, anteriores }) });
+      if (!respuesta.ok) throw new Error("El servidor respondió " + respuesta.status);
+      const lector = respuesta.body.getReader(), decodificador = new TextDecoder();
+      let pendiente = "", resultado = null;
+      for (;;) {
+        const { value, done } = await lector.read();
+        if (done) break;
+        pendiente += decodificador.decode(value, { stream: true });
+        let corte;
+        while ((corte = pendiente.indexOf("\n\n")) >= 0) {
+          const bloque = pendiente.slice(0, corte); pendiente = pendiente.slice(corte + 2);
+          const tipo = (bloque.match(/^event: (.*)$/m) || [])[1], datos = (bloque.match(/^data: (.*)$/m) || [])[1];
+          if (!tipo || !datos) continue;
+          const contenido = JSON.parse(datos);
+          if (tipo === "estado") pensando(cuerpo, contenido.texto);
+          if (tipo === "resultado") resultado = contenido;
+        }
+      }
+      if (!resultado) throw new Error("La respuesta llegó incompleta");
+      await mostrarResultado(cuerpo, resultado);
+    } catch (error) {
+      cuerpo.replaceChildren(crear("p", "text-red-700 dark:text-red-300", "No se pudo obtener la respuesta. Revisa que el servidor del chat siga abierto. (" + error.message + ")"));
+    } finally {
+      ocupado = false; enviar.disabled = false; enviar.textContent = "Preguntar"; entrada.focus();
+    }
+  }
+  formulario.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const texto = entrada.value.trim();
+    if (!texto || ocupado) return;
+    entrada.value = "";
+    preguntar(texto);
+  });
+  $("nueva").addEventListener("click", () => { if (!ocupado) location.reload(); });
+
+  // --- Antes de dejar preguntar: ¿está la base y hay cómo llamar a la IA?
+  fetch("/estado").then((r) => r.json()).then((e) => {
+    const faltas = [];
+    if (!e.base) faltas.push("No se encontró la base de datos del proyecto. Se crea con: python -m src.generar_fuentes  y después  python -m src.pipeline --todo --reiniciar");
+    if (!e.motor) faltas.push("No hay cómo llamar a la IA: instala Claude Code e inicia sesión, o agrega ANTHROPIC_API_KEY al archivo .env.");
+    if (faltas.length) { const a = $("aviso"); a.textContent = faltas.join("  ·  "); a.classList.remove("hidden"); enviar.disabled = true; entrada.disabled = true; }
+  }).catch(() => {});
+  entrada.focus();
+</script>
+</body>
+</html>

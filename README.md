@@ -69,7 +69,7 @@ Reprocesar un lote anterior al último cargado no modifica las dimensiones.
 ## Actividad 3.2 · Storytelling con datos
 
 ```bash
-pip install plotly kaleido streamlit
+pip install plotly kaleido streamlit anthropic
 python -m src.storytelling        # gráficos (HTML + PNG) y narrativa SCI en docs/storytelling/
 streamlit run app.py              # app con los 4 KPIs, los 3 gráficos, la tabla de productos en quiebre y 4 filtros
 ```
@@ -87,10 +87,47 @@ Las capturas del dashboard funcionando están en `docs/dashboard/`.
 
 ## Consultas con IA
 
-`notebooks/EP5_validacion_ia.ipynb` tiene la prueba de consultas en lenguaje natural: seis preguntas
-de negocio hechas a una herramienta de IA, el SQL que entregó, su resultado sobre la capa Gold, la
-comparación con nuestra cifra de control y lo que encontramos al revisarlo. La herramienta recibe como
-contexto `docs/capa_semantica.json`.
+El proyecto tiene un chat para hacer preguntas en lenguaje natural sobre la capa Gold. Es una página
+local que se abre en el navegador, o dentro del dashboard de Power BI, y trabaja con los mismos
+datos que el dashboard: por eso las cifras se pueden comparar.
+
+```bash
+pip install fastapi uvicorn
+python server.py                  # abre el chat en http://localhost:8765
+```
+
+| Archivo | Qué hace |
+|---|---|
+| `server.py` | Servidor local (FastAPI). Sirve la página y recibe las preguntas en `POST /ask` |
+| `web/index.html` | La página del chat: una sola página, sin instalación |
+| `src/chat_ia.py` | La lógica: pide la consulta a la IA, la ejecuta y arma la respuesta |
+
+Cada pregunta sigue tres pasos:
+
+1. La IA (Claude Opus 5.5) recibe la pregunta y `docs/capa_semantica.json`, y devuelve una consulta
+   SQL. Si el modelo no tiene el dato, lo dice y no entrega consulta.
+2. El programa ejecuta esa consulta sobre la capa Gold en modo solo lectura: acepta un único
+   `SELECT`, con límite de tiempo y de filas.
+3. El programa arma la respuesta con el resultado y la muestra junto a la tabla y a la consulta usada.
+
+La IA se llama con el comando `claude -p` de Claude Code, que usa la sesión ya iniciada en el
+computador y corre sin herramientas: solo puede escribir texto. Si ese comando no está instalado, el
+chat usa la API de Anthropic con la clave `ANTHROPIC_API_KEY` del archivo `.env`, que no se sube a
+GitHub.
+
+La IA no valida sus respuestas. Eso lo hacemos nosotros: comparamos la cifra con la que muestra el
+dashboard y leemos la consulta para ver qué vista usó, qué filtro de fechas aplicó y cómo calculó.
+
+Para verlo dentro de Power BI se usa el objeto visual "HTML Content" con una medida que apunta a la
+página del chat:
+
+```
+Chat IA = "<iframe src='http://localhost:8765' style='width:100%;height:100%;border:0'></iframe>"
+```
+
+`notebooks/EP5_validacion_ia.ipynb` tiene la primera prueba, hecha a mano en el chat de la herramienta:
+seis preguntas de negocio, el SQL que entregó, su resultado sobre la capa Gold, la comparación con
+nuestra cifra de control y lo que encontramos al revisarlo.
 
 ## Uso ético de los datos y de la IA
 
@@ -98,10 +135,11 @@ Los datos del proyecto son de prueba: los crea `src/generar_fuentes.py` y no cor
 reales. Aun así los tratamos como si lo fueran. El RUT de cada cliente se reemplaza por un seudónimo
 (un hash con una sal secreta, que se lee de una variable de entorno y no se sube al repositorio), y el
 nombre, el correo y el teléfono no llegan a la capa Gold, que es la que usan el dashboard y las
-consultas. Con la IA seguimos la misma idea: la herramienta solo recibió la capa semántica, que
-describe la estructura del modelo, y nunca filas de datos. El SQL que entregó se ejecutó en nuestro
-notebook, se pegó sin corregir para no esconder errores, y cada resultado se comparó con una cifra de
-control antes de usarlo. Dejamos anotado qué herramienta usamos, en qué fecha y qué salió mal en la
+consultas. Con la IA seguimos la misma idea: la herramienta solo recibe la capa semántica, que
+describe la estructura del modelo, y nunca filas de datos. En el chat la consulta se
+ejecuta en nuestro computador y la respuesta se arma ahí mismo, sin enviar el resultado a la IA. En
+la prueba del notebook, el SQL que entregó se pegó sin corregir para no esconder errores, y cada
+resultado se comparó con una cifra de control antes de usarlo. Dejamos anotado qué herramienta usamos, en qué fecha y qué salió mal en la
 prueba, porque una respuesta de la IA que nadie revisó no debería llegar a quien toma decisiones.
 
 ## Referencias
