@@ -60,17 +60,18 @@
     </section>
   </main>
 
-  <form id="formulario" class="flex gap-2 pb-5 pt-2" autocomplete="off">
+  <div id="formulario" class="flex gap-2 pb-5 pt-2">
     <label for="pregunta" class="sr-only">Pregunta</label>
-    <input id="pregunta" type="text" maxlength="600" placeholder="Escribe una pregunta sobre los datos"
+    <input id="pregunta" type="text" maxlength="600" autocomplete="off" placeholder="Escribe una pregunta sobre los datos"
            class="min-w-0 flex-1 rounded-xl border border-borde bg-white px-4 py-3 text-base outline-none focus:border-marca focus:ring-2 focus:ring-marca/30 dark:border-neutral-700 dark:bg-neutral-800">
-    <button id="enviar" type="submit" class="shrink-0 rounded-xl bg-marca px-5 py-3 text-base font-medium text-white hover:opacity-90 disabled:opacity-50">Preguntar</button>
-  </form>
+    <button id="enviar" type="button" class="shrink-0 rounded-xl bg-marca px-5 py-3 text-base font-medium text-white hover:opacity-90 disabled:opacity-50">Preguntar</button>
+  </div>
 </div>
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const mensajes = $("mensajes"), formulario = $("formulario"), entrada = $("pregunta"), enviar = $("enviar");
+  const mensajes = $("mensajes"), entrada = $("pregunta"), enviar = $("enviar");
+  const inicio = $("inicio").cloneNode(true);      // para volver al comienzo con "Nueva conversación"
   let anteriores = [];          // contexto de la conversación: vive solo en esta página, no se guarda en el navegador
   let ocupado = false;
 
@@ -182,14 +183,20 @@
       ocupado = false; enviar.disabled = false; enviar.textContent = "Preguntar"; entrada.focus();
     }
   }
-  formulario.addEventListener("submit", (evento) => {
-    evento.preventDefault();
+  // Dentro de Power BI la página corre en un marco aislado que bloquea el envío de formularios:
+  // por eso la pregunta se envía con un botón normal y con la tecla Enter, sin formulario.
+  function enviarPregunta() {
     const texto = entrada.value.trim();
-    if (!texto || ocupado) return;
+    if (!texto || ocupado || entrada.disabled) return;
     entrada.value = "";
     preguntar(texto);
+  }
+  enviar.addEventListener("click", enviarPregunta);
+  entrada.addEventListener("keydown", (evento) => { if (evento.key === "Enter") { evento.preventDefault(); enviarPregunta(); } });
+  $("nueva").addEventListener("click", () => {
+    if (ocupado) return;
+    anteriores = []; mensajes.replaceChildren(inicio.cloneNode(true)); $("nueva").classList.add("hidden"); entrada.focus();
   });
-  $("nueva").addEventListener("click", () => { if (!ocupado) location.reload(); });
 
   // --- Antes de dejar preguntar: ¿está la base y hay cómo llamar a la IA?
   fetch("/estado").then((r) => r.json()).then((e) => {

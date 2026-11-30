@@ -122,7 +122,7 @@ Para verlo dentro de Power BI se usa el objeto visual "HTML Content" con una med
 página del chat:
 
 ```
-Chat IA = "<iframe src='http://localhost:8765' style='width:100%;height:100%;border:0'></iframe>"
+Chat IA = "<iframe src='http://localhost:8765' style='width:100%;height:96vh;border:0'></iframe>"
 ```
 
 `notebooks/EP5_validacion_ia.ipynb` tiene la primera prueba, hecha a mano en el chat de la herramienta:
