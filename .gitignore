@@ -21,5 +21,9 @@ logs/*.log
 # Exportaciones locales a CSV
 data/bi/
 
+<<<<<<< HEAD
 # Conversaciones guardadas del chat (locales)
+=======
+# Conversaciones del chat con IA: quedan solo en este computador
+>>>>>>> origin/main
 data/chat/

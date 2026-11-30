@@ -115,6 +115,10 @@ computador y corre sin herramientas: solo puede escribir texto. Si ese comando n
 chat usa la API de Anthropic con la clave `ANTHROPIC_API_KEY` del archivo `.env`, que no se sube a
 GitHub.
 
+Las conversaciones se guardan en este computador (`data/chat/`, que no se sube a GitHub) y aparecen en
+una lista al costado. Por eso el chat no se pierde al recargar la página ni al cambiar de página en
+Power BI.
+
 La IA no valida sus respuestas. Eso lo hacemos nosotros: comparamos la cifra con la que muestra el
 dashboard y leemos la consulta para ver qué vista usó, qué filtro de fechas aplicó y cómo calculó.
 
@@ -122,7 +126,7 @@ Para verlo dentro de Power BI se usa el objeto visual "HTML Content" con una med
 página del chat:
 
 ```
-Chat IA = "<iframe src='http://localhost:8765' style='width:100%;height:100%;border:0'></iframe>"
+Chat IA = "<iframe src='http://localhost:8765' style='width:100%;height:96vh;border:0'></iframe>"
 ```
 
 `notebooks/EP5_validacion_ia.ipynb` tiene la primera prueba, hecha a mano en el chat de la herramienta:
