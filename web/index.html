@@ -42,11 +42,35 @@
       </div>
       <div class="flex shrink-0 gap-2">
         <button id="ver-lista" type="button" class="rounded-lg border border-borde bg-white px-3 py-1.5 text-sm hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700 md:hidden">Chats</button>
+        <button id="ver-alcance" type="button" aria-expanded="false" aria-controls="alcance" class="rounded-lg border border-borde bg-white px-3 py-1.5 text-sm hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700">Qué puede hacer</button>
         <button id="tema" type="button" aria-label="Cambiar entre tema claro y oscuro" class="rounded-lg border border-borde bg-white px-3 py-1.5 text-sm hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800 dark:hover:bg-neutral-700">Tema oscuro</button>
       </div>
     </header>
 
     <div id="aviso" class="mb-3 hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-100"></div>
+
+    <section id="alcance" class="mb-3 hidden gap-3 sm:grid-cols-2" aria-label="Qué puede y qué no puede hacer la IA">
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900 dark:bg-emerald-950/60">
+        <h2 class="text-sm font-semibold text-emerald-900 dark:text-emerald-100">Qué puede hacer</h2>
+        <ul class="mt-2 space-y-1.5 text-sm leading-snug text-emerald-950 dark:text-emerald-50">
+        <li class="flex gap-2"><span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span><span>Responder preguntas sobre las ventas y el inventario de DataRetail 360.</span></li>
+        <li class="flex gap-2"><span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span><span>Calcular los cuatro KPIs: venta neta, ticket promedio, tasa de quiebre y días de cobertura.</span></li>
+        <li class="flex gap-2"><span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span><span>Separar por mes, trimestre, sucursal, zona, canal, categoría, marca o producto.</span></li>
+        <li class="flex gap-2"><span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span><span>Comparar períodos, por ejemplo 2026 con 2025.</span></li>
+        <li class="flex gap-2"><span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span><span>Mostrar la consulta que usó, para que una persona la revise.</span></li>
+        </ul>
+      </div>
+      <div class="rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-900 dark:bg-rose-950/60">
+        <h2 class="text-sm font-semibold text-rose-900 dark:text-rose-100">Qué no puede hacer</h2>
+        <ul class="mt-2 space-y-1.5 text-sm leading-snug text-rose-950 dark:text-rose-50">
+        <li class="flex gap-2"><span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">✕</span><span>Ver los datos: solo conoce la estructura del modelo y escribe la consulta.</span></li>
+        <li class="flex gap-2"><span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">✕</span><span>Modificar o borrar datos: el chat solo lee la base.</span></li>
+        <li class="flex gap-2"><span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">✕</span><span>Responder lo que el modelo no tiene: campañas, costos, márgenes o vendedores.</span></li>
+        <li class="flex gap-2"><span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">✕</span><span>Predecir: los datos llegan al 30 de junio de 2026.</span></li>
+        <li class="flex gap-2"><span aria-hidden="true" class="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white">✕</span><span>Validar sus propias respuestas: eso lo hace una persona, comparando con el dashboard.</span></li>
+        </ul>
+      </div>
+    </section>
 
     <main id="mensajes" class="flex-1 space-y-4 overflow-y-auto pb-4" aria-live="polite"></main>
 
@@ -100,6 +124,15 @@
   ponerTema(new URLSearchParams(location.search).get("tema") === "oscuro");
   $("tema").addEventListener("click", () => ponerTema(!document.documentElement.classList.contains("dark")));
   $("ver-lista").addEventListener("click", () => { $("lateral").classList.toggle("hidden"); $("lateral").classList.toggle("flex"); });
+
+  // --- Qué puede y qué no puede hacer la IA: se ve al empezar y se abre o cierra con el botón de arriba
+  let alcanceElegido = null;    // null = automático (visible solo antes de la primera pregunta)
+  function mostrarAlcance(visible) {
+    $("alcance").classList.toggle("hidden", !visible); $("alcance").classList.toggle("grid", visible);
+    $("ver-alcance").setAttribute("aria-expanded", String(visible));
+    $("ver-alcance").textContent = visible ? "Ocultar" : "Qué puede hacer";
+  }
+  $("ver-alcance").addEventListener("click", () => { alcanceElegido = $("alcance").classList.contains("hidden"); mostrarAlcance(alcanceElegido); });
 
   // --- Piezas de la conversación
   function crear(etiqueta, clases, texto) {
@@ -189,6 +222,7 @@
     conversacion = estado.activa;
     pintarLista(estado);
     mensajes.replaceChildren();
+    mostrarAlcance(alcanceElegido ?? !estado.mensajes.length);
     if (!estado.mensajes.length) mensajes.append($("plantilla-inicio").content.cloneNode(true));
     estado.mensajes.forEach((m) => {
       const cuerpo = burbuja(m.rol === "persona" ? "persona" : "ia");
@@ -237,7 +271,7 @@
   // --- Envío de la pregunta y lectura de la respuesta por partes (SSE)
   async function preguntar(texto) {
     ocupado = true; activar(false); clearTimeout(espera);
-    if (!conversacion) mensajes.replaceChildren();
+    if (!conversacion) { mensajes.replaceChildren(); if (alcanceElegido === null) mostrarAlcance(false); }
     burbuja("persona").textContent = texto;
     const cuerpo = burbuja("ia");
     pensando(cuerpo, "Enviando la pregunta…");
