@@ -20,3 +20,6 @@ logs/*.log
 
 # Exportaciones locales a CSV
 data/bi/
+
+# Conversaciones del chat con IA: quedan solo en este computador
+data/chat/
